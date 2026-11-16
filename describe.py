@@ -92,6 +92,24 @@ def ft_std(values, mean_value) -> float:
     return math.sqrt(variance_sum / (n - 1))
 
 
+def ft_percentile(values, perc) -> float:
+    """
+    Finds the "perc" percentile (here 0.25, 0.50 and 0.75) using linear interpolation
+    """
+    valid_values = [float(x) for x in values if not pd.isna(x)]
+    if not valid_values:
+        return 0.0
+    sorted_values = sorted(valid_values)
+    n = len(sorted_values)
+    idx = perc * (n - 1)
+    lower = math.floor(idx)
+    upper = math.ceil(idx)
+    if lower == upper:
+        return sorted_values[int(idx)]
+    weight = idx - lower
+    return sorted_values[lower] * (1 - weight) + sorted_values[upper] * weight
+
+
 def main():
     if len(sys.argv) != 2:
         print("Error: wrong number of arguments", file=sys.stderr)
@@ -99,14 +117,49 @@ def main():
     data_set = load(sys.argv[1])
     if data_set is None:
         sys.exit(1)
-    for column in data_set.select_dtypes(include='number').columns:
+
+    numerical_columns = data_set.select_dtypes(include='number').columns
+
+    if 'Index' in numerical_columns:
+        numerical_columns = numerical_columns.drop('Index')
+
+    stats = {}
+
+    for column in numerical_columns:
         column_data = data_set[column].values
-        print(f"Feature: {column}")
-        print(f"Count: {ft_count(column_data)}")
-        print(f"Mean: {ft_mean(column_data)}")
-        print(f"Min: {ft_min(column_data)}")
-        print(f"Max: {ft_max(column_data)}")
-        print(f"std: {ft_std(column_data, ft_mean(column_data))}")
+        count_values = ft_count(column_data)
+        if count_values == 0:
+            continue
+        mean_value = ft_mean(column_data)
+
+        stats[column] = {
+            "Count": count_values,
+            "Mean": mean_value,
+            "Std": ft_std(column_data, mean_value),
+            "Min": ft_min(column_data),
+            "25%": ft_percentile(column_data, 0.25),
+            "50%": ft_percentile(column_data, 0.50),
+            "75%": ft_percentile(column_data, 0.75),
+            "Max": ft_max(column_data)
+        }
+
+    row_titles = ["Count", "Mean", "Std", "Min", "25%", "50%", "75%", "Max"]
+    column_names = list(stats.keys())
+
+    column_width = 15
+    name_width = 8
+
+    header = f"{'':<{name_width}}"
+    for name in column_names:
+        header += f"{name[:column_width - 1]:>{column_width}}"
+    print(header)
+
+    for title in row_titles:
+        line = f"{title:<{name_width}}"
+        for name in column_names:
+            value = stats[name][title]
+            line += f"{value:>15.6f}"
+        print(line)
 
 
 if __name__ == "__main__":
