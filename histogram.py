@@ -38,7 +38,7 @@ def main():
     if 'Index' in numerical_columns:
         numerical_columns = numerical_columns.drop('Index')
 
-    n_columns = 3
+    n_columns = 4
     n_rows = (len(numerical_columns) + n_columns - 1) // n_columns
 
     figure, axes = plt.subplots(n_rows, n_columns, figsize=(18, n_rows * 4))
@@ -57,7 +57,8 @@ def main():
         axes[i].set_title(column, fontsize=12, fontweight='bold')
         axes[i].set_xlabel('Grade')
         axes[i].set_ylabel('Density')
-        sns.move_legend(axes[i], 'upper left', frameon=True, title='')
+    
+    sns.move_legend(axes[i], 'upper left', frameon=True, title='')
 
     for j in range(i + 1, len(axes)):
         figure.delaxes(axes[j])
